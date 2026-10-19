@@ -1,4 +1,4 @@
-const {ipcRenderer, shell} = require('electron')
+const {ipcRenderer, shell, webUtils} = require('electron')
 const remote = require('@electron/remote')
 const path = require('path')
 const moment = require('moment')
@@ -74,7 +74,7 @@ const onFileDrop = e => {
   }
   for (let file of e.dataTransfer.files) {
     if (path.extname(file.name) === ".storyboarder" || path.extname(file.name) === ".fountain") {
-      ipcRenderer.send('openFile', file.path)
+      ipcRenderer.send('openFile', webUtils.getPathForFile(file))
       break
     }
   }

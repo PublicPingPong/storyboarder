@@ -1,5 +1,5 @@
 require('electron-redux/preload')
-const {ipcRenderer, shell, nativeImage, clipboard} = require('electron')
+const {ipcRenderer, shell, nativeImage, clipboard, webUtils} = require('electron')
 const remote = require('@electron/remote')
 const remoteMain = remote.require('@electron/remote/main')
 const { app } = remote
@@ -975,7 +975,7 @@ const loadBoardUI = async () => {
         audioPlayback.supportsType(file.name)
       ) {
         notifications.notify({ message: `Copying audio file\n${file.name}`, timing: 5 })
-        audioFileControlView.onSelectFile(file.path)
+        audioFileControlView.onSelectFile(webUtils.getPathForFile(file))
         return
       }
     }
@@ -986,10 +986,10 @@ const loadBoardUI = async () => {
       if (file.name.indexOf(".storyboarder") > -1) {
         hasStoryboarderFile = true
         // force load
-        ipcRenderer.send('openFile', file.path)
+        ipcRenderer.send('openFile', webUtils.getPathForFile(file))
         break
       } else {
-        filepaths.push(file.path)
+        filepaths.push(webUtils.getPathForFile(file))
       }
     }
 

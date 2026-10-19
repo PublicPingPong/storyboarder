@@ -1,6 +1,7 @@
 import fs from 'fs-extra'
 import path from 'path'
 import { useContext } from 'react'
+import { webUtils } from 'electron'
 import FilepathsContext from '../contexts/filepaths'
 const useInsertImage = (initializeImage) => {
     const { getAssetPath } = useContext(FilepathsContext)
@@ -10,16 +11,17 @@ const useInsertImage = (initializeImage) => {
     }
   
     const imageDrop = (e) => {
-        for (const f of e.dataTransfer.files) { 
-          let { name, ext } = path.parse( f.path)
+        for (const f of e.dataTransfer.files) {
+          let filePath = webUtils.getPathForFile(f)
+          let { name, ext } = path.parse(filePath)
           let imageId = THREE.Math.generateUUID()
           let imageProjectPath = path.join('models', 'images', name + ext)
           let imagePath = getAssetPath('image', imageProjectPath)
           fs.ensureDirSync(path.dirname(imagePath))
           if(!fs.existsSync(imagePath))
-            fs.copyFileSync(f.path, imagePath)
+            fs.copyFileSync(filePath, imagePath)
           initializeImage(imageId, imageProjectPath)
-        } 
+        }
     } 
   
     const createImageFromClipboard = (pasteEvent) => {
