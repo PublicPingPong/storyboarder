@@ -1090,18 +1090,8 @@ const loadBoardUI = async () => {
             boardData.boards[index].duration = newDuration
           }
 
-          // render `frames` view
-          // see also: renderMetaData()
-          document.querySelector('input[name="frames"]').value = newDuration != null
-            // number, if present
-            ? msecsToFrames(
-                boardModel.boardDuration(
-                  boardData,
-                  boardData.boards[currentBoard]
-                )
-              )
-            // otherwise, 
-            : ''
+          // render `frames` view and placeholders
+          renderDurationInputs({ except: 'duration' })
 
           renderThumbnailDrawer()
           renderMarkerPosition()
@@ -1117,11 +1107,8 @@ const loadBoardUI = async () => {
               : undefined
           }
 
-          // render `duration` view
-          // see also: renderMetaData()
-          document.querySelector('input[name="duration"]').value = newFrames != null
-            ? framesToMsecs(newFrames)
-            : ''
+          // render `duration` view and placeholders
+          renderDurationInputs({ except: 'frames' })
 
           renderThumbnailDrawer()
           renderMarkerPosition()
@@ -1822,6 +1809,11 @@ const loadBoardUI = async () => {
   // changedPrefs is an object with only the top-level primitive prefs that have actually changed (it does not track objects or arrays nested in prefs)
   ipcRenderer.on('prefs:change', (event, changedPrefs) => {
     if (Object.keys(changedPrefs).length) {
+      // apply Show Tooltips immediately: destroys all tooltips, re-creates only if enabled
+      if (changedPrefs.enableTooltips != null) {
+        tooltips.update()
+      }
+
       if (boardData && changedPrefs.defaultBoardTiming != null && boardData.defaultBoardTiming != changedPrefs.defaultBoardTiming) {
         boardData.defaultBoardTiming = changedPrefs.defaultBoardTiming
         saveBoardFile()
@@ -2162,13 +2154,22 @@ const renderScene = async () => {
       },
 
       onModifyBoardDurationByIndex: (index, duration) => {
-        // TODO could store undo state after idle?
-        // storeUndoStateForScene(true)
         boardData.boards[index].duration = duration
-        // storeUndoStateForScene()
         markBoardFileDirty()
         renderThumbnailDrawer()
         renderMetaData()
+      },
+
+      // called once when a resize-by-drag ends: store a single undo step
+      onCompleteBoardDurationResize: (index, originalDuration) => {
+        let board = boardData.boards[index]
+        let newDuration = board.duration
+        if (newDuration === originalDuration) return
+
+        board.duration = originalDuration
+        storeUndoStateForScene(true)
+        board.duration = newDuration
+        storeUndoStateForScene()
       },
 
       getSrcByUid: uid => {
@@ -3662,6 +3663,42 @@ const renderShotMetadata = () => {
   document.querySelector('#board-metadata #board-numbers').innerHTML = `${i18n.t('main-window.board-information.board')}: ` + boardData.boards[currentBoard].number + ` ${i18n.t("main-window.board-information.of")} ` + boardData.boards.length
 }
 
+// Fills the `duration` (ms) and `frames` inputs.
+// Boards without their own duration follow the scene default:
+// their inputs stay empty and show the default as placeholder.
+// `except` skips setting the value of the input the user is typing in.
+const renderDurationInputs = ({ except } = {}) => {
+  let msInput = document.querySelector('input[name="duration"]')
+  let framesInput = document.querySelector('input[name="frames"]')
+
+  let selectedBoards = [...selections].map(index => boardData.boards[index]).filter(Boolean)
+  if (!selectedBoards.length) selectedBoards = [boardData.boards[currentBoard]]
+
+  let durations = util.uniq(selectedBoards.map(board => board.duration))
+
+  let msValue = ''
+  let framesValue = ''
+  let msPlaceholder = 'ms'
+  let framesPlaceholder = 'frames'
+
+  if (durations.length === 1) {
+    let duration = durations[0]
+    if (duration != null) {
+      msValue = duration
+      framesValue = msecsToFrames(duration)
+    } else {
+      let defaultDuration = Number(boardData.defaultBoardTiming)
+      msPlaceholder = `${defaultDuration} ms`
+      framesPlaceholder = `${msecsToFrames(defaultDuration)} frames`
+    }
+  }
+
+  if (except !== 'duration') msInput.value = msValue
+  if (except !== 'frames') framesInput.value = framesValue
+  msInput.placeholder = msPlaceholder
+  framesInput.placeholder = framesPlaceholder
+}
+
 let renderMetaData = () => {
   renderShotMetadata()
 
@@ -3676,41 +3713,15 @@ let renderMetaData = () => {
     document.querySelector('input[name="newShot"]').checked = true
   }
 
-  if (boardData.boards[currentBoard].duration != null) {
-    if (selections.size == 1) {
-      // show current board
-      for (let input of editableInputs) {
-        input.disabled = false
-        let label = document.querySelector(`label[for="${input.name}"]`)
-        label && label.classList.remove('disabled')
-      }
-
-      document.querySelector('input[name="duration"]').value = boardData.boards[currentBoard].duration != null
-        ? boardData.boards[currentBoard].duration
-        : ''
-      document.querySelector('input[name="frames"]').value = msecsToFrames(boardData.boards[currentBoard].duration)
-    } else {
-      for (let input of editableInputs) {
-        input.disabled = (input.name !== 'duration' && input.name !== 'frames')
-        let label = document.querySelector(`label[for="${input.name}"]`)
-        label && label.classList.add('disabled')
-      }
-
-      let uniqueDurations = util.uniq(boardData.boards.map(b => b.duration))
-
-      if (uniqueDurations.length == 1) {
-        // unified
-        let duration = uniqueDurations[0]
-        document.querySelector('input[name="duration"]').value = duration != null
-          ? duration
-          : ''
-        document.querySelector('input[name="frames"]').value = msecsToFrames(boardModel.boardDuration(boardData, boardData.boards[currentBoard].duration))
-      } else {
-        document.querySelector('input[name="duration"]').value = null
-        document.querySelector('input[name="frames"]').value = null
-      }
-    }
+  // with multiple boards selected, only duration can be edited
+  let isMultiSelection = selections.size > 1
+  for (let input of editableInputs) {
+    input.disabled = isMultiSelection && input.name !== 'duration' && input.name !== 'frames'
+    let label = document.querySelector(`label[for="${input.name}"]`)
+    label && label.classList.toggle('disabled', input.disabled)
   }
+
+  renderDurationInputs()
 
   if (boardData.boards[currentBoard].dialogue) {
     document.querySelector('textarea[name="dialogue"]').value = boardData.boards[currentBoard].dialogue

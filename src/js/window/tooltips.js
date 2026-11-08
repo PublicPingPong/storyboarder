@@ -73,10 +73,11 @@ const setupTooltipForElement = (el) => {
   })
   // HACK! force close immediately unless we allow tooltips in preferences
   tooltip.drop.on('open', () => {
-    sfx.playEffect('metal')
-    if (!enableTooltips || el.dataset.tooltipIgnore) {
+    if (!enableTooltips || el.dataset.tooltipIgnore || !el.isConnected) {
       tooltip.close()
+      return
     }
+    sfx.playEffect('metal')
   })
   tooltips.push(tooltip)
   housekeeping()
@@ -84,6 +85,9 @@ const setupTooltipForElement = (el) => {
 }
 
 const closeAll = () => tooltips.forEach(t => t.close())
+
+// close any open tooltip when the window loses focus (prevents stuck tooltips)
+window.addEventListener('blur', () => closeAll())
 
 const setIgnore = (el, value) => {
   if (value) {

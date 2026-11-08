@@ -1007,3 +1007,32 @@ input[type=range]:focus::-webkit-slider-runnable-track {
   -webkit-user-drag: none;
   user-drag: none;
 }
+
+/* board duration: explicit values bright, scene default (placeholder) dimmed */
+#board-metadata input[name="duration"],
+#board-metadata input[name="frames"] {
+  color: #ddd;
+}
+#board-metadata input[name="duration"]::placeholder,
+#board-metadata input[name="frames"]::placeholder {
+  color: #777;
+}
+
+/* timeline: visible resize handle on the right edge of each board */
+#scene-timeline-container .board-item__handle--enabled::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 3px;
+  height: 24px;
+  transform: translate(-50%, -50%);
+  border-radius: 2px;
+  background-color: rgba(255, 255, 255, 0.25);
+  transition: background-color 0.1s, height 0.1s;
+}
+#scene-timeline-container .board-item__handle--enabled:hover::after,
+#scene-timeline-container .board-item__handle--enabled:active::after {
+  height: 36px;
+  background-color: rgba(255, 255, 255, 0.8);
+}

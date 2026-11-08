@@ -531,7 +531,9 @@ class BoardView {
           : $.div(
             {
               ref: 'handle',
-              class: 'board-item__handle',
+              class: this.enabled
+                ? 'board-item__handle board-item__handle--enabled'
+                : 'board-item__handle',
               style: `position: absolute;
                       right: ${Math.round(padRight / 1.5)}px;
                       width: ${padRight}px;
@@ -692,6 +694,7 @@ class TimelineView {
     this.onMoveSelectedBoards = props.onMoveSelectedBoards
     this.onSetCurrentBoardIndex = props.onSetCurrentBoardIndex
     this.onModifyBoardDurationByIndex = props.onModifyBoardDurationByIndex
+    this.onCompleteBoardDurationResize = props.onCompleteBoardDurationResize
     this.onScroll = props.onScroll
 
     this.show = props.show
@@ -949,6 +952,7 @@ class TimelineView {
     if (event.target === boardView.refs.handle) {
       this.state.resizableBoardView = boardView
       this.state.resizableBoardOriginalDuration = boardModel.boardDuration(this.scene, boardView.board)
+      this.state.resizableBoardOriginalRawDuration = boardView.board.duration
       this.state.resizableOffsetInPx = 0
     } else {
       this.state.draggableBoardView = boardView
@@ -970,13 +974,17 @@ class TimelineView {
       let index = this.scene.boards.indexOf(this.state.resizableBoardView.board)
       let movementX = this.state.resizableOffsetInPx / (this.pixelsPerMsec * this.scale)
 
-      let minDuration = Math.round(1000 / this.scene.fps)
-      let newDuration = Math.max(minDuration,
-        Math.round(
-          (this.state.resizableBoardOriginalDuration + movementX) / 10
-        ) * 10
-      )
-      this.onModifyBoardDurationByIndex(index, newDuration)
+      let fps = this.scene.fps
+      let minDuration = Math.round(1000 / fps)
+      let rawDuration = this.state.resizableBoardOriginalDuration + movementX
+      let newDuration = event.altKey
+        // free resize (10 ms steps) while holding Option/Alt
+        ? Math.max(minDuration, Math.round(rawDuration / 10) * 10)
+        // otherwise snap to whole frames
+        : Math.round(Math.max(1, Math.round(rawDuration / 1000 * fps)) / fps * 1000)
+      if (newDuration !== boardModel.boardDuration(this.scene, this.scene.boards[index])) {
+        this.onModifyBoardDurationByIndex(index, newDuration)
+      }
     }
 
     if (this.state.draggableBoardView || this.state.resizableBoardView) {
@@ -1005,8 +1013,16 @@ class TimelineView {
       }
     }
 
+    if (this.state.resizableBoardView) {
+      let index = this.scene.boards.indexOf(this.state.resizableBoardView.board)
+      if (index !== -1 && this.onCompleteBoardDurationResize) {
+        this.onCompleteBoardDurationResize(index, this.state.resizableBoardOriginalRawDuration)
+      }
+    }
+
     this.state.resizableBoardView = undefined
     this.state.resizableBoardOriginalDuration = undefined
+    this.state.resizableBoardOriginalRawDuration = undefined
     this.state.resizableOffsetInPx = 0
 
     this.state.draggableBoardView = undefined
@@ -1085,6 +1101,7 @@ class SceneTimelineView {
     this.onMoveSelectedBoards = props.onMoveSelectedBoards
     this.onSetCurrentBoardIndex = props.onSetCurrentBoardIndex
     this.onModifyBoardDurationByIndex = props.onModifyBoardDurationByIndex
+    this.onCompleteBoardDurationResize = props.onCompleteBoardDurationResize
 
     this.onTimelineScroll = this.onTimelineScroll.bind(this)
     this.onScaleControlDrag = this.onScaleControlDrag.bind(this)
@@ -1122,6 +1139,7 @@ class SceneTimelineView {
             onMoveSelectedBoards: this.onMoveSelectedBoards,
             onSetCurrentBoardIndex: this.onSetCurrentBoardIndex,
             onModifyBoardDurationByIndex: this.onModifyBoardDurationByIndex,
+            onCompleteBoardDurationResize: this.onCompleteBoardDurationResize,
 
             onScroll: this.onTimelineScroll
           })

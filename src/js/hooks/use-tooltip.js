@@ -2,6 +2,17 @@ import React, {useCallback, useEffect, useRef, useMemo} from 'react'
 
 import {acceleratorAsHtml} from '../utils'
 
+const remote = require('@electron/remote')
+
+// respect Preferences > Show Tooltips (read on each hover, so changes apply immediately)
+const tooltipsEnabled = () => {
+  try {
+    return !!remote.require('./prefs').getPrefs('tooltips').enableTooltips
+  } catch (err) {
+    return false
+  }
+}
+
 const triangleSize = 10.0
 
 const tooltipVerticalOffset = {
@@ -93,11 +104,28 @@ const useTooltip = (title, description, keys, position = 'top center', time = 20
   const content = useMemo(() => tooltipContent(title, description, keys, position), [title])
   const timeoutRef = useRef(-1)
   const offsets = tooltipOffset[position] || tooltipOffset['top center']
+  const hide = useCallback(() => {
+    if (timeoutRef.current !== -1) {
+      clearTimeout(timeoutRef.current)
+      timeoutRef.current = -1
+    }
+    if (content.parentNode) {
+      content.parentNode.removeChild(content)
+    }
+  }, [content])
+
   const onPointerEnter = useCallback((event) => {
+    // never stack timers: a lost timer would show a tooltip that never closes
+    hide()
+    if (!tooltipsEnabled()) return
+
     const element = event.currentTarget
     const rect = element.getBoundingClientRect()
     
     timeoutRef.current = setTimeout(() => {
+      timeoutRef.current = -1
+      // element may have been removed in the meantime
+      if (!element.isConnected) return
       document.body.appendChild(content)
       
       const {heightOffset, widthOffset} = offsets(element, content)
@@ -105,22 +133,18 @@ const useTooltip = (title, description, keys, position = 'top center', time = 20
       content.style.top = `${rect.top + heightOffset}px`
       content.style.left = `${rect.left + widthOffset}px`
     }, time)
-  }, [title])
+  }, [title, hide])
 
-  const onPointerLeave = useCallback(() => {
-    if (timeoutRef.current !== -1) {
-      clearTimeout(timeoutRef.current)
+  const onPointerLeave = hide
+
+  // close when the window loses focus, and on unmount / content change
+  useEffect(() => {
+    window.addEventListener('blur', hide)
+    return () => {
+      window.removeEventListener('blur', hide)
+      hide()
     }
-    if (content.parentNode) {
-      content.parentNode.removeChild(content)
-    }
-  }, [title])
-  
-  useEffect(() => () => {
-    if (content.parentNode) {
-      content.parentNode.removeChild(content)
-    }
-  }, [])
+  }, [hide])
 
   return {
     onPointerEnter,
