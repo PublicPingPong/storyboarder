@@ -4,10 +4,10 @@ html {
 body {
   margin: 0;
   padding: 0;
-  color: black;
+  color: #0A0A0A;
   font-family: var(--default-font-stack);
   font-weight: 300;
-  background: #333333;
+  background: #0A0A0A;
   user-select: none;
   -webkit-user-select: none;
   cursor:default;
@@ -35,7 +35,7 @@ body {
   height: 100vh;
   box-shadow: 0px 0px 2px rgba(0,0,0,0.3);
   z-index: 999;
-  background: #333;
+  background: #1A1A1A;
 
 }
 
@@ -98,12 +98,12 @@ body::-webkit-scrollbar {
 
 #scenes .section {
   font-size: 10px;
-  background: #333;
+  background: #1A1A1A;
   font-weight: 700;
 }
 
 #script {
-  background: #444;
+  background: #1A1A1A;
   width: 200px;
   display: none;
   overflow: scroll;
@@ -158,7 +158,7 @@ body::-webkit-scrollbar {
 }
 
 #script .item:hover {
-  background: #555;
+  background: #0A0A0A;
 }
 
 
@@ -198,7 +198,7 @@ body::-webkit-scrollbar {
   height: 0;
   border-left: 8px solid transparent;
   border-right: 8px solid transparent;
-  border-top: 10px solid #999;
+  border-top: 10px solid rgba(255,255,255,0.7);
   transition: left .1s ease-in;
   animation-delay: 0s;
   animation-duration: 0.5s;
@@ -231,11 +231,11 @@ body::-webkit-scrollbar {
 
 #thumbnail-drawer .thumbnail {
   flex: 1;
-  background: #444;
+  background: #1A1A1A;
   padding: 5px;
   margin-right: 0px;
   font-size: 10px;
-  color: #888;
+  color: rgba(255,255,255,0.7);
   font-weight: 100;
   box-shadow: 0 1px 1px rgba(0,0,0,0.2);
   transition: all 0s ease-in-out;
@@ -253,27 +253,34 @@ body::-webkit-scrollbar {
 }
 
 #thumbnail-drawer .thumbnail.active {
-  background: #076090;
-  color: #000;
+  background: #1A1A1A;
+  outline: 3px solid #076090;
+  outline-offset: -3px;
+  box-shadow: inset 0 0 0 4px #FFFFFF;
+  color: #FFFFFF;
   transition: all 0s ease-out;
 }
 
 #thumbnail-drawer .thumbnail.selected {
-  background: #076090;
-  color: #000;
+  background: #1A1A1A;
+  outline: 3px solid #076090;
+  outline-offset: -3px;
+  box-shadow: inset 0 0 0 4px #FFFFFF;
+  color: #FFFFFF;
   top: 0px;
   position: relative;
   transition: all 0s ease-out;
-  box-shadow: none;
   z-index: 999;
 }
 #thumbnail-drawer .thumbnail.selected.editing {
-  background: #999;
+  background: #1A1A1A;
   top: -10px;
   position: relative;
-  color: #000;
+  color: #FFFFFF;
   transition: all .05s ease-in;
-  box-shadow: 0px 10px 0px rgba(0,0,0,0.1);
+  outline: 3px solid #076090;
+  outline-offset: -3px;
+  box-shadow: inset 0 0 0 4px #FFFFFF, 0px 10px 0px rgba(0,0,0,0.1);
 }
 
 #thumbnail-drawer img {
@@ -309,14 +316,14 @@ body::-webkit-scrollbar {
   width: 14px;
   height: 14px;
   vertical-align: top;
-  --color1: #888;
+  --color1: rgba(255,255,255,0.7);
   position: relative;
   top: -2px;
   margin-bottom: -3px;
 }
 
 #thumbnail-drawer .thumbnail.selected .audio svg {
-  --color1: #000;
+  --color1: #FFFFFF;
 }
 
 #thumbnail-drawer .thumbnail .duration {
@@ -342,7 +349,7 @@ body::-webkit-scrollbar {
   display: flex;
   padding: 5px;
   font-size: 10px;
-  color: #888;
+  color: rgba(255,255,255,0.7);
   font-weight: 100;
 
   height: auto;
@@ -359,13 +366,13 @@ body::-webkit-scrollbar {
   text-align: center;
 
   margin-top: -10px;
-  color: #333;
+  color: #0A0A0A;
   font-size: 18px;
-  background-color: #444;
+  background-color: #1A1A1A;
 }
 
 #thumbnail-add-btn .icon:hover {
-  background-color: #555;
+  background-color: #0A0A0A;
 }
 
 #board-metadata::-webkit-scrollbar {
@@ -407,7 +414,7 @@ body::-webkit-scrollbar {
   width: 100%;
   height: 50px;
   bottom: 0;
-  background: linear-gradient(to bottom, rgba(51,51,51,0.0) 0%, rgba(51,51,51,1.0) 100%);
+  background: linear-gradient(to bottom, rgba(10,10,10,0.0) 0%, rgba(10,10,10,1.0) 100%);
 }
 
 #board-metadata .scroll-indicator {
@@ -420,14 +427,15 @@ body::-webkit-scrollbar {
   bottom: 6px;
 
   display: block;
-  --color1: #888;
+  --color1: rgba(255,255,255,0.7);
   z-index: 1;
   opacity: 1.0;
   transition: opacity .1s linear;
 }
 
 #board-metadata .flatbutton {
-  background: #3a3a3a;
+  background: transparent;
+  border: 1px solid #FFFFFF; /* secondary button: white outline */
   padding: 10px 15px 10px 10px;
   border-radius: 4px;
   margin-bottom: 5px;
@@ -435,7 +443,7 @@ body::-webkit-scrollbar {
 }
 
 #board-metadata .flatbutton:hover {
-  background: #444;
+  background: #1A1A1A;
 }
 
 #board-metadata .flatbutton.small {
@@ -475,8 +483,8 @@ body::-webkit-scrollbar {
   box-sizing: border-box;
   border: 0;
   border-radius: 3px;
-  background: #444;
-  color: #999;
+  background: #1A1A1A;
+  color: rgba(255,255,255,0.7);
   font-size: 14px;
   font-weight: 100;
   padding: 10px;
@@ -489,8 +497,8 @@ body::-webkit-scrollbar {
   width: 100%;
   border: 0;
   border-radius: 3px;
-  background: #444;
-  color: #999;
+  background: #1A1A1A;
+  color: rgba(255,255,255,0.7);
   font-size: 14px;
   font-weight: 100;
   padding: 10px;
@@ -512,13 +520,13 @@ input[type="checkbox"] + label span {
     height:22px;
     margin:-2px 10px 0 0;
     vertical-align:middle;
-    background: #444;
+    background: #1A1A1A;
     border-radius: 3px;
     cursor:pointer;
 }
 input[type="checkbox"]:checked + label span {
 
-  background: #444;
+  background: #1A1A1A;
 }
 
 input[type=checkbox]:checked + label:before {
@@ -562,7 +570,7 @@ input[type=checkbox]:checked + label:before {
 
 textarea:focus, input:focus {
   outline: none;
-  box-shadow: 0 0 0 2px rgba(255,255,255,0.3);
+  box-shadow: 0 0 0 1px #FFFFFF, 0 0 0 3px #076090;
 }
 
 #canvas-caption {
@@ -607,8 +615,8 @@ https://icomoon.io/app/#/select
 .smallicon {
   width: 25px;
   height: 25px;
-  --color1: #888;
-  --color2: #444;
+  --color1: rgba(255,255,255,0.7);
+  --color2: #1A1A1A;
   vertical-align: middle;
   top: -2px;
   position: relative;
@@ -621,7 +629,7 @@ https://icomoon.io/app/#/select
   width: 20px;
   height: 20px;
   --color1: #666;
-  --color2: #444;
+  --color2: #1A1A1A;
   vertical-align: middle;
   top: -2px;
   position: relative;
@@ -675,7 +683,7 @@ https://icomoon.io/app/#/select
 }
 
 #timeline #movie-timeline-content div:nth-child(even) {
-    background: rgba(255,255,255,0.2);
+    background: #076090;
 }
 
 #timeline #movie-timeline-content div:nth-child(2) {
@@ -695,7 +703,9 @@ div.marker-holder {
 
 #timeline .marker {
   position: absolute;
-  background-color: #777 !important;
+  background-color: #076090 !important;
+  border: 1px solid #FFFFFF;
+  box-sizing: border-box;
   width: 8px;
   height: 20px !important;
   top: -5px;
@@ -714,7 +724,7 @@ div.marker-holder {
   justify-content: center;
   padding: 5px 10px;
   height: 50px;
-  color: #999;
+  color: rgba(255,255,255,0.7);
 }
 
 #playback #left-stats {
@@ -813,7 +823,7 @@ input[type=range]::-webkit-slider-runnable-track {
   width: 100%;
   height: 30px;
   box-shadow: 0px 0px 0px #000000, 0px 0px 0px #0d0d0d;
-  background: #444;
+  background: #1A1A1A;
   border-radius: 23px;
   border: 0px solid #000101;
 }
@@ -821,12 +831,12 @@ input[type=range]::-webkit-slider-thumb {
   height: 30px;
   width: 40%;
   border-radius: 23px;
-  background: #555;
+  background: #FFFFFF;
   -webkit-appearance: none;
   margin-top: 0px;
 }
 input[type=range]:focus::-webkit-slider-runnable-track {
-  background: #444;
+  background: #1A1A1A;
 }
 
 .audiofile_container {
@@ -908,7 +918,7 @@ input[type=range]:focus::-webkit-slider-runnable-track {
 .recording_container .record_visualization canvas {
   width: 100%;
   height: 100%;
-  background-color: #222;
+  background-color: #1A1A1A;
   border-radius: 4px;
 }
 
@@ -921,7 +931,7 @@ input[type=range]:focus::-webkit-slider-runnable-track {
 .recording_container .record_icon .record_icon_record {
   width: 12px;
   height: 12px;
-  background-color: #888;
+  background-color: rgba(255,255,255,0.7);
   border-radius: 12px;
 }
 
@@ -962,7 +972,7 @@ input[type=range]:focus::-webkit-slider-runnable-track {
   display: flex;
 }
 .btn-group .btn {
-  background-color: #444444;
+  background-color: #1A1A1A;
   padding: 8px 12px 6px 9px;
 }
 .btn-group .btn:first-child {
@@ -975,11 +985,11 @@ input[type=range]:focus::-webkit-slider-runnable-track {
 }
 
 #timeline-mode-control-view .btn.selected {
-  background-color: #555555;
+  background-color: #076090;
 }
 
 #timeline-mode-control-view .btn.selected svg {
-  --color1: black;
+  --color1: #FFFFFF;
 }
 #timeline-mode-control-view .spacer {
 }
@@ -1015,7 +1025,7 @@ input[type=range]:focus::-webkit-slider-runnable-track {
 }
 #board-metadata input[name="duration"]::placeholder,
 #board-metadata input[name="frames"]::placeholder {
-  color: #777;
+  color: rgba(255,255,255,0.5);
 }
 
 /* timeline: visible resize handle on the right edge of each board */

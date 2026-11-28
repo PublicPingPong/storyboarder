@@ -368,9 +368,9 @@ class BoardView {
                   background-color: ${
                     kind === 'board'
                       ? this.active
-                        ? '#8d89cf'
+                        ? '#076090'
                         : index % 2 === 0 ? '#777' : '#555'
-                      : '#7c7'
+                      : '#076090'
                   };
                   padding: ${
                     this.mini
@@ -413,9 +413,9 @@ class BoardView {
                     background-color: ${
                       kind === 'board'
                         ? this.active
-                          ? '#8d89cf'
+                          ? '#076090'
                           : '#444'
-                        : '#3f503f'
+                        : '#1A1A1A'
                     };
                     padding: ${kind === 'board' ? '5px' : '0'};
                     box-sizing: border-box;
@@ -492,8 +492,8 @@ class BoardView {
                         font-weight: 100;
                         color: ${
                           this.active
-                            ? 'rgba(0, 0, 0, 0.8)'
-                            : '#999'
+                            ? '#FFFFFF'
+                            : 'rgba(255, 255, 255, 0.7)'
                         }`
               },
               [
@@ -603,7 +603,7 @@ class BoardView {
       let context = canvas.getContext('2d')
 
       let data = this.getAudioBufferByFilename(this.board.audio.filename).getChannelData(0)
-      context.fillStyle = '#7c7'
+      context.fillStyle = '#FFFFFF'
       drawBuffer(context.canvas.width, context.canvas.height, context, data)
     }
   }
