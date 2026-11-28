@@ -91,11 +91,11 @@ iframe {
 }
 
 .button.blue {
-  background: #4D4D4D;
+  background: #076090;
 }
 
 .button.blue:hover {
-  background: #4D4D4D;
+  background: #076090;
 }
 
 .button.grey:hover {
@@ -157,7 +157,7 @@ iframe {
 }
 
 .recent-item:hover {
-  background: #4D4D4D;
+  background: #076090;
   color: rgba(255,255,255,0.6);
 
 }

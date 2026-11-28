@@ -234,7 +234,7 @@ body {
 .modal-selector__div .modal-selector__button {
   font-size: 13px;
   padding: 5px 5px 5px 5px;
-  background-color: #4D4D4D;
+  background-color: #076090;
 }
 
 .modal-row {
@@ -252,7 +252,7 @@ button {
     outline: 0;
     border: 0;
     border-radius: 8px;
-    background: #4D4D4D;
+    background: #076090;
     color: white;
     font-size: 20px;
     font-weight: 300;
@@ -268,11 +268,11 @@ button {
   }
   
   button:hover {
-    background: #4D4D4D;
+    background: #076090;
   }
   
   button:active {
-    background: #4D4D4D;
+    background: #076090;
   }
   
   button:disabled {

@@ -253,13 +253,13 @@ body::-webkit-scrollbar {
 }
 
 #thumbnail-drawer .thumbnail.active {
-  background: #4D4D4D;
+  background: #076090;
   color: #000;
   transition: all 0s ease-out;
 }
 
 #thumbnail-drawer .thumbnail.selected {
-  background: #4D4D4D;
+  background: #076090;
   color: #000;
   top: 0px;
   position: relative;

@@ -171,7 +171,7 @@ kbd {
 }
 
 #toolbar a.active {
-  background-color: #4D4D4D;
+  background-color: #076090;
   animation: blink 1.0s infinite;
   -webkit-animation: blink 1.0s infinite;
 }
@@ -223,8 +223,8 @@ kbd {
 .element.selected {
 
 
-  background-color: #4D4D4D;
-  background-color: #4D4D4D;
+  background-color: #076090;
+  background-color: #076090;
 }
 .element.selected span.type {
   opacity: 0.8;
@@ -521,7 +521,7 @@ button {
   outline: 0;
   border: 0;
   border-radius: 8px;
-  background: #4D4D4D;
+  background: #076090;
   color: white;
   font-size: 20px;
   font-weight: 300;
@@ -537,11 +537,11 @@ button:last-child {
 }
 
 button:hover {
-  background: #4D4D4D;
+  background: #076090;
 }
 
 button:active {
-  background: #4D4D4D;
+  background: #076090;
 }
 
 button:disabled {
@@ -732,7 +732,7 @@ select {
 }
 .number-slider__input--text {
   color: black;
-  background-color: #4D4D4D;
+  background-color: #076090;
   cursor: text;
 }
 .number-slider__input--move {
@@ -1121,7 +1121,7 @@ input[type="color"]::-webkit-color-swatch {
 .skeleton-selector__div .skeleton-selector__button {
   font-size: 13px;
   padding: 5px 5px 5px 5px;
-  background-color: #4D4D4D;
+  background-color: #076090;
 }
 
 .object-property-heading {
@@ -1318,7 +1318,7 @@ div.fatal-error-screen__report::selection {
   background: rgba(255,255,255,0.2);
 }
 .select .select__option.select__option--is-selected {
-  background: #4D4D4D;
+  background: #076090;
 }
 .select .select__option:focus,
 .select .select__option:active {
@@ -1349,7 +1349,7 @@ div.fatal-error-screen__report::selection {
 }
 
 .select .select__control.select__control--is-focused {
-  border-color: #4D4D4D;
+  border-color: #076090;
 }
 
 .select .select__single-value {
@@ -1509,7 +1509,7 @@ div.fatal-error-screen__report::selection {
 }
 
 .checkbox input + label:active span {
-  /*background: #4D4D4D;*/
+  /*background: #076090;*/
 }
 
 .checkbox input:checked + label:before {
@@ -2098,7 +2098,7 @@ a.button,
 /** TOOLTIPS END */
 
 
-/** #4D4D4D */
+/** #076090 */
 
 .spinner-box {
   width: 100%;
@@ -2130,8 +2130,8 @@ a.button,
   justify-content: center;
   align-items: center;
   border-radius: 50%;
-  background: #4D4D4D;
-  background: linear-gradient(0deg, #333639 33%, #4D4D4D 100%);
+  background: #076090;
+  background: linear-gradient(0deg, #333639 33%, #076090 100%);
   animation: spin .8s linear 0s infinite;
 }
 
@@ -2149,4 +2149,15 @@ a.button,
   height: 100%;
   background-color: #333639;
   border-radius: 50%;
+}
+
+/* Style Guide: the one primary action per window is Serve, Ink label */
+#toolbar a.primary-serve {
+  background-color: #F2602A;
+  color: #0A0A0A;
+}
+#toolbar a.primary-serve:hover {
+  background-color: #F2602A;
+  filter: brightness(0.92);
+  color: #0A0A0A;
 }

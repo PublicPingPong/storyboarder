@@ -1,3 +1,4 @@
+const alog = require('electron-log')
 class AudioFileControlView {
   constructor ({ onRequestFile, onSelectFile, onSelectFileCancel, onClear, onStartRecord, onStopRecord, onAudioComplete, onCounterTick, onNotify }) {
     this.state = {
@@ -363,8 +364,41 @@ class Recorder {
     this.monitorInterval = undefined
     this.isFinalizing = false
 
-    let result = await this.userMedia.open()
-    console.log('userMedia.open:', result)
+    // Chromium can leave the AudioContext suspended, which records silence
+    alog.info('AUDIO context state before:', Tone.context.state)
+    try {
+      if (Tone.context.state !== 'running') {
+        await (Tone.context.resume ? Tone.context.resume() : Tone.context._context.resume())
+      }
+    } catch (err) {
+      alog.error('AUDIO could not resume context', String(err))
+    }
+    alog.info('AUDIO context state after:', Tone.context.state)
+
+    // if the system default input is a virtual device (BoomAudio, Teams, …) it usually
+    // delivers silence: prefer the first real microphone instead
+    let inputId
+    let defaultDevice = devices.find(d => d.deviceId === 'default')
+    if (defaultDevice && /virtual/i.test(defaultDevice.label)) {
+      let real = devices.find(d =>
+        d.kind === 'audioinput' &&
+        d.deviceId !== 'default' && d.deviceId !== 'communications' &&
+        !/virtual/i.test(d.label)
+      )
+      if (real) {
+        inputId = real.deviceId
+        alog.info('AUDIO default input is virtual, using:', real.label)
+      }
+    }
+
+    let result = await this.userMedia.open(inputId)
+    console.log('userMedia.open:', result); alog.info('AUDIO userMedia.open ok')
+    try {
+      this.userMedia._mediaStream.mediaStream.getAudioTracks().forEach(t =>
+        alog.info('AUDIO track:', t.label, 'muted:', t.muted, 'enabled:', t.enabled, 'state:', t.readyState, JSON.stringify(t.getSettings())))
+    } catch (err) {
+      console.error('AUDIO track info failed', err)
+    }
 
     this.userMedia.connect(this.analyser)
     this.userMedia.connect(this.meter)

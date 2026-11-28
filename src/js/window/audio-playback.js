@@ -1,6 +1,7 @@
 const Tone = require('tone')
 
 const AppMenu = require('../menu')
+const { getAudioPlayableDuration } = require('../shot-audio')
 
 // i love my curvy modified tone player.
 // as a teenager i was often teased by my friends
@@ -191,13 +192,18 @@ class AudioPlayback {
           // for some reason, this causes a warning:
           // "Time is in the past. Scheduled time must be >= AudioContext.currentTime"
           // Couldn't figure out how to prevent that. Seems to be harmless? :/
+          // audio only lasts until the end of its shot (next "New Shot")
+          let playableInSeconds = getAudioPlayableDuration(
+            this.sceneData, i, player.buffer.duration * MSECS_IN_A_SECOND
+          ) / MSECS_IN_A_SECOND
+          if (playableInSeconds <= 0) continue
           player.start(
             // start now
             Tone.Time(),
             // no offset
-            0
-            // duration, cut early
-            // durationInSeconds
+            0,
+            // stop at the end of the shot
+            playableInSeconds
           )
 
         // does this board end AFTER this current playing board starts?
@@ -205,7 +211,7 @@ class AudioPlayback {
           // it started before
           board.time < playingBoard.time &&
           // ... but it ends after
-          ((board.time + (player.buffer.duration * MSECS_IN_A_SECOND)) > playingBoard.time) &&
+          ((board.time + getAudioPlayableDuration(this.sceneData, i, player.buffer.duration * MSECS_IN_A_SECOND)) > playingBoard.time) &&
           // ... and we're NOT in auditioning mode
           //   (i.e.: we don't want to play overlapping audio from prior boards
           //    when we're auditioning a single board)
@@ -225,10 +231,10 @@ class AudioPlayback {
                 Tone.Time(),
 
                 // offset by offsetInMsecs (converted to seconds)
-                offsetInMsecs / MSECS_IN_A_SECOND
+                offsetInMsecs / MSECS_IN_A_SECOND,
 
-                // duration, cut early
-                // durationInSeconds
+                // stop at the end of the shot
+                (getAudioPlayableDuration(this.sceneData, i, player.buffer.duration * MSECS_IN_A_SECOND) - offsetInMsecs) / MSECS_IN_A_SECOND
               )
             }
           }

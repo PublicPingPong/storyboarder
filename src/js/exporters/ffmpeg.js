@@ -5,6 +5,8 @@ const moment = require('moment')
 const tmp = require('tmp')
 const os = require('os')
 
+const { getShotEndTime } = require('../shot-audio')
+
 const reportedFfmpegPath = require('ffmpeg-static')
 
 // via https://github.com/sindresorhus/electron-util/blob/main/source/is-using-asar.js
@@ -144,7 +146,8 @@ const convertToVideo = async opts => {
     let audioFileArgs = []
     let audioFilters = []
     let audioStreamIndex = 0
-    for (let board of scene.boards) {
+    for (let boardIndex = 0; boardIndex < scene.boards.length; boardIndex++) {
+      let board = scene.boards[boardIndex]
       if (board.audio) {
         audioFileArgs = audioFileArgs.concat([
           '-i', path.join(path.dirname(sceneFilePath), 'images', board.audio.filename)
@@ -154,6 +157,11 @@ const convertToVideo = async opts => {
         // let fadeout = `areverse, afade=d=0.5, areverse`
         // related: audio-playback.js FADE_OUT_IN_SECONDS
         let fadeout = `areverse, afade=d=${FADE_OUT_IN_SECONDS}:curve=exp, areverse`
+
+        // audio only lasts until the end of its shot (next "New Shot")
+        let maxSeconds = (getShotEndTime(scene, boardIndex) - board.time) / 1000
+        let trim = `atrim=0:${maxSeconds.toFixed(3)},asetpts=PTS-STARTPTS`
+        fadeout = `${trim},${fadeout}`
 
         let filter = board.time > 0
           ? `${fadeout},adelay=${board.time}|${board.time}`

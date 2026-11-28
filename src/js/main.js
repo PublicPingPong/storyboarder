@@ -154,6 +154,19 @@ const syncLanguages = (dir, isLanguageFile, array) => {
 app.on('ready', async () => {
   analytics.init(prefs.enableAnalytics)
 
+  // macOS: ask for microphone access (otherwise recordings are silent)
+  if (process.platform === 'darwin') {
+    try {
+      const status = electron.systemPreferences.getMediaAccessStatus('microphone')
+      log.info('microphone access status', status)
+      if (status !== 'granted') {
+        electron.systemPreferences.askForMediaAccess('microphone').then(ok => log.info('microphone access granted:', ok))
+      }
+    } catch (err) {
+      log.error('microphone access check failed', err)
+    }
+  }
+
   const exporterFfmpeg = require('./exporters/ffmpeg')
   let ffmpegVersion = await exporterFfmpeg.checkVersion()
   log.info('ffmpeg version', ffmpegVersion)

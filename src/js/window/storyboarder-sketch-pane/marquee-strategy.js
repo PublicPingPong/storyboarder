@@ -535,11 +535,17 @@ class OperationStrategy {
       marqueePath: this.parent.marqueePath.clone(),
       moved: false,
       done: false,
+      rotation: 0, // radians, rotation around the centre of the cut-out
       commitOperation: 'move' // move, fill
     }
     this.state.target = {
       x: this.state.marqueePath.bounds.x,
       y: this.state.marqueePath.bounds.y
+    }
+    this.baseTarget = { x: this.state.target.x, y: this.state.target.y }
+    this.cutSize = {
+      width: this.state.marqueePath.bounds.width,
+      height: this.state.marqueePath.bounds.height
     }
 
     this.context.sketchPane.selectedArea.set(this.state.marqueePath)
@@ -550,6 +556,7 @@ class OperationStrategy {
     this.outlineSprite = this.context.sketchPane.selectedArea.asOutlineSprite()
     this.cutSprite = this.context.sketchPane.selectedArea.asSprite(this.context.visibleLayersIndices)
     this.areaPolygons = this.context.sketchPane.selectedArea.asPolygons(false)
+    this.baseAreaPolygons = this.areaPolygons.map(polygon => polygon.clone())
 
     // TODO should this move to a SelectedArea setup/prepare method?
 
@@ -631,8 +638,7 @@ class OperationStrategy {
     let point = this.context.sketchPane.localizePoint(event)
     this.state = {
       ...this.state,
-      done: false,
-      hitAreaPolygons: this.areaPolygons.map(polygon => polygon.clone())
+      done: false
     }
 
     // was it outside?
@@ -647,7 +653,7 @@ class OperationStrategy {
     this.state = {
       ...this.state,
       down: true,
-      spriteOrigin: { x: this.cutSprite.x, y: this.cutSprite.y },
+      spriteOrigin: { x: this.state.target.x, y: this.state.target.y },
       origin: { x: point.x, y: point.y },
       position: { x: point.x, y: point.y }
     }
@@ -664,8 +670,9 @@ class OperationStrategy {
       this.state.target.y = this.state.spriteOrigin.y + (this.state.position.y - this.state.origin.y)
 
       this.state.moved = (
-        this.state.target.x != this.state.marqueePath.bounds.x ||
-        this.state.target.x != this.state.marqueePath.bounds.y
+        this.state.target.x != this.baseTarget.x ||
+        this.state.target.y != this.baseTarget.y ||
+        this.state.rotation != 0
       )
 
       this.draw()
@@ -675,8 +682,6 @@ class OperationStrategy {
 
   _onPointerUp (event) {
     this.state.down = false
-
-    this.areaPolygons = this.state.hitAreaPolygons.map(polygon => polygon.clone())
 
     this.updateCursor(event)
   }
@@ -691,6 +696,25 @@ class OperationStrategy {
 
     if (this.context.isCommandPressed('drawing:marquee:commit')) {
       this.commit()
+      return
+    }
+
+    // rotate the cut-out: "," / "." = 5 degrees (Shift = 1 degree), R = reset
+    // (arrow keys are menu shortcuts for previous/next board, so they never arrive here)
+    if (event.code === 'Comma' || event.code === 'Period') {
+      let step = (event.shiftKey ? 1 : 5) * Math.PI / 180
+      this.state.rotation += (event.code === 'Comma' ? -step : step)
+      this.state.moved = true
+      this.draw()
+      return
+    }
+    if (event.key === 'r' || event.key === 'R') {
+      this.state.rotation = 0
+      this.state.moved = (
+        this.state.target.x != this.baseTarget.x ||
+        this.state.target.y != this.baseTarget.y
+      )
+      this.draw()
       return
     }
 
@@ -778,10 +802,7 @@ class OperationStrategy {
       if (this.state.commitOperation === 'move') {
         this.context.emit('addToUndoStack', indices)
         let sprites = this.context.sketchPane.selectedArea.copy(indices)
-        sprites.forEach(sprite => {
-          sprite.x = this.state.target.x
-          sprite.y = this.state.target.y
-        })
+        sprites.forEach(sprite => this.placeSprite(sprite))
         this.context.sketchPane.selectedArea.erase(indices)
         this.context.sketchPane.selectedArea.paste(indices, sprites)
         this.context.emit('markDirty', indices)
@@ -809,10 +830,7 @@ class OperationStrategy {
         sprites[fillLayer.index] = sprite
 
         // set the position of all cutout sprites
-        sprites.forEach(sprite => {
-          sprite.x = this.state.target.x
-          sprite.y = this.state.target.y
-        })
+        sprites.forEach(sprite => this.placeSprite(sprite))
 
         this.context.emit('addToUndoStack', indices)
         this.context.sketchPane.selectedArea.erase(indices)
@@ -824,24 +842,40 @@ class OperationStrategy {
     this.complete()
   }
 
+  // position + rotate a sprite around the centre of the cut-out
+  placeSprite (sprite) {
+    let w = this.cutSize.width
+    let h = this.cutSize.height
+    sprite.pivot.set(w / 2, h / 2)
+    sprite.x = this.state.target.x + w / 2
+    sprite.y = this.state.target.y + h / 2
+    sprite.rotation = this.state.rotation
+  }
+
   draw () {
-    this.outlineSprite.x = this.state.target.x
-    this.outlineSprite.y = this.state.target.y
+    this.placeSprite(this.outlineSprite)
+    this.placeSprite(this.cutSprite)
 
-    this.cutSprite.x = this.state.target.x
-    this.cutSprite.y = this.state.target.y
+    // rebuild the hit area from the original polygons: rotate, then translate
+    let w = this.cutSize.width
+    let h = this.cutSize.height
+    let cx0 = this.baseTarget.x + w / 2
+    let cy0 = this.baseTarget.y + h / 2
+    let cx1 = this.state.target.x + w / 2
+    let cy1 = this.state.target.y + h / 2
+    let cos = Math.cos(this.state.rotation)
+    let sin = Math.sin(this.state.rotation)
 
-    if (this.state.hitAreaPolygons) {
-      // translate area polygons
-      for (let i = 0; i < this.state.hitAreaPolygons.length; i++) {
-        for (let j = 0; j < this.state.hitAreaPolygons[i].points.length; j += 2) {
-          let offsetX = this.state.target.x - this.state.spriteOrigin.x
-          let offsetY = this.state.target.y - this.state.spriteOrigin.y
-          this.state.hitAreaPolygons[i].points[j + 0] = this.areaPolygons[i].points[j + 0] + offsetX
-          this.state.hitAreaPolygons[i].points[j + 1] = this.areaPolygons[i].points[j + 1] + offsetY
-        }
+    this.state.hitAreaPolygons = this.baseAreaPolygons.map(polygon => {
+      let result = polygon.clone()
+      for (let j = 0; j < result.points.length; j += 2) {
+        let dx = polygon.points[j] - cx0
+        let dy = polygon.points[j + 1] - cy0
+        result.points[j] = cx1 + dx * cos - dy * sin
+        result.points[j + 1] = cy1 + dx * sin + dy * cos
       }
-    }
+      return result
+    })
   }
 
   updateCursor (event) {

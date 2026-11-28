@@ -295,6 +295,7 @@ const Toolbar = connect(
             <span>{t("shot-generator.toolbar.open-in-vr.title")}</span>
           </a>
           <a href="#"
+            className="primary-serve"
             onClick={preventDefault(onSaveToBoardClick)}
             {...saveTooltipEvents}>
             <Icon src="icon-toolbar-save-to-board"/>
