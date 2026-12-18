@@ -154,6 +154,26 @@ const syncLanguages = (dir, isLanguageFile, array) => {
 app.on('ready', async () => {
   analytics.init(prefs.enableAnalytics)
 
+  // About window: Public Ping Pong branding, credit to the original
+  try {
+    const path = require('path')
+    app.setAboutPanelOptions({
+      applicationName: 'Storyboarder',
+      applicationVersion: app.getVersion(),
+      version: '',
+      copyright: 'A Public Ping Pong app · Based on Storyboarder by Wonder Unit (MIT)',
+      credits: 'Tools for the free creative mind.\nOpen dialogue. No agenda.\npublicpingpong.com',
+      website: 'https://publicpingpong.com',
+      iconPath: path.join(__dirname, '..', '..', 'build', 'icon.png')
+    })
+    // development: show the new icon in the Dock too (the packaged app uses icon.icns)
+    if (process.platform === 'darwin' && !app.isPackaged && app.dock) {
+      app.dock.setIcon(path.join(__dirname, '..', '..', 'build', 'icon.png'))
+    }
+  } catch (err) {
+    log.error('about panel setup failed', err)
+  }
+
   // macOS: ask for microphone access (otherwise recordings are silent)
   if (process.platform === 'darwin') {
     try {
