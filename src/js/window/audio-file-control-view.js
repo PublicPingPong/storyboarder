@@ -31,6 +31,12 @@ class AudioFileControlView {
 
     this.recordButtonEl = this.el.querySelector('.record_button')
     this.recordButtonEl.addEventListener('click', this.onRecordMouseEvent)
+    // right-click the record button to choose the audio input (microphone, iPhone, …)
+    this.recordButtonEl.setAttribute('title', 'Record audio · right-click to choose the input')
+    this.recordButtonEl.addEventListener('contextmenu', event => {
+      event.preventDefault()
+      this.showInputMenu()
+    })
 
     // add resize observer
     let recordVisualization = this.el.querySelector('.record_visualization')
@@ -105,6 +111,47 @@ class AudioFileControlView {
         this.recordButtonEl.addEventListener('click', this.onRecordMouseEvent)
       }, { once: true })
     }
+  }
+
+  // list audio inputs and let the user pick one (remembered between sessions)
+  async showInputMenu () {
+    if (!this.isIdle()) return
+    const remote = require('@electron/remote')
+    let devices = []
+    try {
+      devices = (await navigator.mediaDevices.enumerateDevices()).filter(d =>
+        d.kind === 'audioinput' && d.deviceId !== 'communications')
+    } catch (err) {
+      alog.error('AUDIO could not list inputs', String(err))
+    }
+    const saved = Recorder.getSavedInput()
+    const items = [
+      {
+        label: 'Automatic (system default)',
+        type: 'radio',
+        checked: !saved,
+        click: () => this.setInput(null)
+      },
+      { type: 'separator' },
+      ...devices.filter(d => d.deviceId !== 'default').map(d => ({
+        label: d.label || d.deviceId.slice(0, 8),
+        type: 'radio',
+        checked: !!saved && (saved.deviceId === d.deviceId || saved.label === d.label),
+        click: () => this.setInput({ deviceId: d.deviceId, label: d.label })
+      }))
+    ]
+    remote.Menu.buildFromTemplate(items).popup()
+  }
+
+  setInput (input) {
+    Recorder.saveInput(input)
+    // drop the prepared recorder so the next recording opens the chosen input
+    if (this.recorder) {
+      try { clearInterval(this.recorder.monitorInterval) } catch (err) {}
+      try { this.recorder.userMedia.close() } catch (err) {}
+      this.recorder = undefined
+    }
+    this.onNotify({ message: input ? `Audio input: ${input.label}` : 'Audio input: automatic', timing: 4 })
   }
 
   setState (newState) {
@@ -335,6 +382,17 @@ const WavEncoder = require("wav-encoder")
 
 // states: initializing, stopped, recording, finalizing
 class Recorder {
+  static getSavedInput () {
+    try { return JSON.parse(localStorage.getItem('audioInput')) } catch (err) { return null }
+  }
+
+  static saveInput (input) {
+    try {
+      if (input) localStorage.setItem('audioInput', JSON.stringify(input))
+      else localStorage.removeItem('audioInput')
+    } catch (err) {}
+  }
+
   async initialize () {
     // FOR TROUBLESHOOTING AUDIO ISSUES
     // list out the audio devices to the console
@@ -378,8 +436,20 @@ class Recorder {
     // if the system default input is a virtual device (BoomAudio, Teams, …) it usually
     // delivers silence: prefer the first real microphone instead
     let inputId
+    // the input the user picked (right-click the record button), if it is connected
+    const saved = Recorder.getSavedInput()
+    if (saved) {
+      const match = devices.find(d => d.deviceId === saved.deviceId) ||
+                    devices.find(d => d.label === saved.label)
+      if (match) {
+        inputId = match.deviceId
+        alog.info('AUDIO using chosen input:', match.label)
+      } else {
+        alog.info('AUDIO chosen input not connected, using automatic:', saved.label)
+      }
+    }
     let defaultDevice = devices.find(d => d.deviceId === 'default')
-    if (defaultDevice && /virtual/i.test(defaultDevice.label)) {
+    if (!inputId && defaultDevice && /virtual/i.test(defaultDevice.label)) {
       let real = devices.find(d =>
         d.kind === 'audioinput' &&
         d.deviceId !== 'default' && d.deviceId !== 'communications' &&
@@ -482,6 +552,10 @@ class Recorder {
             channelData.push(audioBuffer.getChannelData(i))
           }
 
+          // the countdown's zero is hard to hit: cut the silence at the start,
+          // so the audio is heard from the first frame of the board
+          channelData = trimLeadingSilence(channelData, sampleRate)
+
           let arrayBuffer = WavEncoder.encode.sync({
             sampleRate,
             channelData
@@ -505,6 +579,40 @@ class Recorder {
     }
     reader.readAsArrayBuffer(blob)
   }
+}
+
+// remove leading silence, keep a short lead-in so the first sound is not clipped
+const trimLeadingSilence = (channels, sampleRate) => {
+  const length = channels[0].length
+  const win = Math.max(1, Math.round(sampleRate * 0.01)) // 10 ms windows
+  const rms = start => {
+    let sum = 0
+    let n = 0
+    for (let c = 0; c < channels.length; c++) {
+      const data = channels[c]
+      const end = Math.min(length, start + win)
+      for (let i = start; i < end; i++) { sum += data[i] * data[i]; n++ }
+    }
+    return n ? Math.sqrt(sum / n) : 0
+  }
+
+  // noise floor = quietest window in the first half second
+  const probe = Math.min(length, Math.round(sampleRate * 0.5))
+  let noise = Infinity
+  for (let i = 0; i + win <= probe; i += win) noise = Math.min(noise, rms(i))
+  if (!isFinite(noise)) return channels
+  const threshold = Math.max(0.01, noise * 4)
+
+  let first = -1
+  for (let i = 0; i + win <= length; i += win) {
+    if (rms(i) > threshold) { first = i; break }
+  }
+  // nothing but silence, or sound from the very start: leave as is
+  if (first <= 0) return channels
+
+  const start = Math.max(0, first - Math.round(sampleRate * 0.03))
+  alog.info(`AUDIO trimmed ${Math.round(start / sampleRate * 1000)} ms of silence from the start`)
+  return channels.map(data => data.subarray(start))
 }
 
 // via https://webaudiodemos.appspot.com/AudioRecorder/js/audiodisplay.js
